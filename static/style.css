@@ -1,0 +1,31 @@
+*{box-sizing:border-box}
+body{margin:auto;max-width:1160px;padding:0 4%;background:#f4f6fa;color:#182943;font:15px/1.55 "Microsoft YaHei",sans-serif}
+header,article,.label{display:flex;align-items:center;justify-content:space-between}
+header{padding:22px 0;border-bottom:1px solid #dce3ee}
+b{font-size:21px}i{color:#355deb;font: bold 30px Arial;vertical-align:middle}
+main{display:grid;grid-template-columns:1fr 335px;gap:34px;margin:36px 0;align-items:start}
+section,.info{min-width:0;overflow-wrap:anywhere}
+h1,h2{margin:0 0 20px}h3{margin:4px 0 8px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stats div,aside,article,.empty{background:white;border-radius:16px;border:1px solid #e2e7f1;padding:18px}
+strong{display:block;font-size:32px;color:var(--tone)}
+.已逾期{--tone:#c53943}.即将截止{--tone:#ad5a00}.进行中{--tone:#345adc}.已完成{--tone:#158060}
+.已完成 h3{text-decoration:line-through;color:#788494}
+.label{margin:28px 0 12px;font-weight:bold}
+small,span,time,.link,.empty{color:#62718a;font-size:13px;font-weight:400}
+article{gap:14px;margin-bottom:10px}
+.info{flex:1}
+em{font:12px sans-serif;color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,white);padding:4px 7px;border-radius:6px;display:inline-block}
+.empty{text-align:center;padding:55px 16px}.empty i{font-size:50px}
+aside{padding:24px}
+summary,button,a{cursor:pointer;color:#3155cf;text-decoration:none;font-size:14px}
+details,p{background:#eff3ff;padding:13px;border-radius:10px}
+label{display:block;margin:18px 0 0;font-size:14px}
+input,textarea{display:block;width:100%;border:1px solid #d5ddea;padding:11px;border-radius:8px;margin-top:7px;font:inherit;color:inherit}
+textarea{height:95px;resize:vertical}
+button{background:none;border:none;padding:0}
+.circle{width:24px;height:24px;border:2px solid #b9c6dc;border-radius:50%;color:#158060}
+.save,.extract,.cancel{display:block;width:100%;padding:12px;border-radius:9px;text-align:center;margin-top:14px}
+.save{background:#345be3;color:white;margin-top:24px}.extract{background:white}
+button:hover,a:hover{filter:brightness(.8);text-decoration:underline}
+@media(max-width:850px){main{grid-template-columns:1fr}header span{font-size:11px}.stats div{padding:10px 6px;text-align:center}article{gap:8px;padding:12px}small{font-size:12px}}

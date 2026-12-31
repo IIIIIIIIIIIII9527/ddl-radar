@@ -1,0 +1,12 @@
+.venv/
+.env
+*.db*
+*.log
+__pycache__/
+.pytest_cache/
+*.pyc
+android/build/
+*.apk
+*.p12
+*.jks
+*.dpapi

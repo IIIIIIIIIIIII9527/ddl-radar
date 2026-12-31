@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DDL 雷达 · 作业清单</title>
+<link rel="stylesheet" href="/static/style.css">
+<header><b><i>◎</i> DDL 雷达</b><span>{{ now.strftime('%Y 年 %m 月 %d 日　%H:%M') }} · 本地时间</span></header>
+<main>
+<section>
+<h1>作业清单</h1>
+<div class="stats">
+{% for name in ['已逾期','即将截止','进行中','已完成'] %}
+<div class="{{ name }}"><small>{{ '24 小时内' if name=='即将截止' else name }}</small><strong>{{ tasks|selectattr('state','equalto',name)|list|length }}</strong></div>
+{% endfor %}
+</div>
+<div class="label">全部作业 · {{ tasks|length }} 项 <span>按截止时间排序 ↓</span></div>
+{% for t in tasks %}
+<article class="{{ t.state }}">
+<form method="post" action="/{{ t.id }}/toggle"><button class="circle" title="{{ '撤销完成' if t.done else '标记完成' }}">{{ '✓' if t.done else '　' }}</button></form>
+<div class="info"><small>{{ t.course }}</small><h3>{{ t.title }}</h3><time>{{ t.due|replace('T',' ') }}</time> <em>{{ t.state }}</em></div>
+<a href="/?edit={{ t.id }}#editor">编辑</a>
+<form action="/{{ t.id }}/delete" method="post" onsubmit="return confirm('确认删除这项作业？')"><button class="link">删除</button></form>
+</article>
+{% else %}
+<div class="empty"><i>◎</i><h3>还没有作业</h3>手动添加一项作业，或从课程通知中提取。</div>
+{% endfor %}
+</section>
+<aside id="editor">
+<h2>{{ '编辑作业' if form.id else '添加作业' }}</h2>
+{% if message %}<p role="alert">{{ message }}</p>{% endif %}
+{% if not form.id %}
+<details {{ 'open' if notice or ready else '' }}><summary>✦　从通知提取　·　{{ 'AI' if ready else '未配置模型' }}</summary>
+<form action="/extract" method="post">
+<textarea name="notice" maxlength="2000" required placeholder="粘贴一条已去除隐私信息的课程通知">{{ notice }}</textarea>
+<small>点击提取会将通知发送给配置的模型。请先移除姓名、学号等个人信息。</small>
+<button class="extract">提取草稿</button></form></details>
+{% endif %}
+<form method="post" action="/save">
+<input type="hidden" name="id" value="{{ form.id }}">
+<input type="hidden" name="notice" value="{{ notice }}">
+<label>课程<input required name="course" maxlength="40" value="{{ form.course }}" placeholder="例如，软件工程"></label>
+<label>作业名称<input required name="title" maxlength="100" value="{{ form.title }}" placeholder="例如，提交项目规格初稿"></label>
+<label>截止时间<input required type="datetime-local" name="due" value="{{ form.due }}"></label>
+<button class="save">{{ '保存修改' if form.id else '确认添加' }}</button>
+{% if form.id or notice %}<a class="cancel" href="/">取消</a>{% endif %}
+</form></aside>
+</main></html>

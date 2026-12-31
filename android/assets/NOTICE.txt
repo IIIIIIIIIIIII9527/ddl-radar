@@ -1,0 +1,7 @@
+PP-OCRv4 Chinese detection and recognition models, from RapidOCR 1.4.4
+https://github.com/PaddlePaddle/PaddleOCR
+https://github.com/RapidAI/RapidOCR
+Apache License 2.0 (Apache-2.txt)
+ONNX Runtime Android 1.23.2, Microsoft Corporation
+https://github.com/microsoft/onnxruntime
+See ort-LICENSE and ort-ThirdPartyNotices.txt.
