@@ -66,7 +66,7 @@ final class Notice {
                 if(!noun.find())title=candidate;
             }
         }
-        if(s.matches("(?s).*(无需提交|已取消|不用交|不用提交).*")){title="";due="";}
+        if(Deadline.cancelled(s)){title="";due="";}
         if(!title.isEmpty()){
             for(String part:s.split("[，,。；;\\n]")){
                 if(part.matches("(?i).*(pdf|zip|word|命名|学习通|雨课堂|格式|平台|邮箱|上传到|提交至).*") &&
@@ -76,10 +76,27 @@ final class Notice {
         return new Task(0,course,title,due,false,details,Task.DEFAULT_LEAD,false);
     }
 
+    static boolean conflict(String raw,List<DeepSeek.Draft> drafts){
+        if(drafts.isEmpty())return false;
+        List<DeepSeek.Draft> local=split(raw);
+        if(local.isEmpty() && drafts.size()==1)
+            return !suggest(raw).due.equals(drafts.get(0).task.due);
+        for(DeepSeek.Draft a:local)for(DeepSeek.Draft b:drafts)
+            if(a.task.title.equals(b.task.title) && !a.task.due.equals(b.task.due))return true;
+        return false;
+    }
+
+    static String warning(String raw,Task suggestion){
+        if(Deadline.cancelled(raw))return "可能已取消，请核对原文，未自动填入作业和期限";
+        if(Deadline.revised(raw) || Deadline.uncertain(raw))
+            return suggestion.due.isEmpty()?"期限有变或待定，请核对后手动选择":"检测到改期，请核对新期限";
+        return "";
+    }
+
     // Split only when each dated section also carries its own actionable title.
     static List<DeepSeek.Draft> split(String raw){
         List<DeepSeek.Draft> list=new ArrayList<>();
-        if(raw.length()>6000 || raw.matches("(?s).*(延期|推迟|改为|更正|取消|另行通知).*"))return list;
+        if(raw.length()>6000 || Deadline.uncertain(raw) || Deadline.revised(raw) || raw.contains("更正"))return list;
         String[] parts=raw.split("[。；;\\n]");
         if(parts.length>100)return list;
         List<String> sections=new ArrayList<>();

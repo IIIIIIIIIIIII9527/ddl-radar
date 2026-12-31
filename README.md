@@ -4,26 +4,55 @@
 
 Track assignments and everyday tasks on Android. Read Chinese screenshots offline, review suggested deadlines and set local reminders.
 
-**[下载 Android 1.3 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v1.3/DDL-Radar-1.3.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
+**[下载 Android 1.7 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v1.7/DDL-Radar-1.7.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
 
 | 全部待办 · All tasks | 日常任务 · Everyday task | 截图提取 · Offline OCR |
 | :---: | :---: | :---: |
-| ![按时间排列的两种待办](docs/tasks.png) | ![日常任务编辑与提醒](docs/daily.png) | ![识别模拟群通知中的两项作业](docs/ocr-demo.png) |
+| ![首页与搜索](docs/home-15.png) | ![日常任务编辑与提醒](docs/daily.png) | ![识别模拟群通知中的两项作业](docs/ocr-demo.png) |
 
 ## 中文
 
+### 1.7 新功能
+
+| 重复周期 | 学习统计 | 课程占比 |
+| --- | --- | --- |
+| ![重复周期选项](docs/repeat-17.png) | ![本周完成与七日趋势](docs/stats-17.png) | ![按课程查看作业数量](docs/courses-17.png) |
+
+- 在作业或日常任务中设置截止时间，点「重复周期」选择每天、每周、每月，或自定义每隔 1 至 365 天、周或月。
+- 完成本期后，系统保留完成记录并创建下一期，沿用原截止时刻、备注、优先级与提醒。错过多期时跳到下一个未来期限。月末不足天数时使用该月最后一天，之后恢复原定日期。
+- 撤销完成会保留已生成的下一期。要停止重复，请将下一期改为「不重复」。日历和统计只包含实际创建的任务。
+- 首页「统计」默认显示作业，可切换日常或全部。按时率只计算本周完成且有期限的任务。旧任务没有记录完成时间，仍计入课程总量，不计入完成趋势。
+- JSON 备份保留周期和时间记录。1.7 可以恢复 1.6 的旧备份，1.6 无法读取新版备份。
+
+### 1.6 功能
+
+| 截止日历 | 分阶段提醒 | 备份与恢复 |
+| --- | --- | --- |
+| ![月视图](docs/calendar-16.png) | ![选择多个阶段](docs/reminders-16.png) | ![备份页](docs/backup-16.png) |
+
+1. 点首页「日历」切换月视图或周视图。选中日期后点「当天添加」，默认截止时间为当天 23:59，可手动修改。格子显示未完成数，全部完成显示 ✓，不限时间的任务留在首页。
+2. 编辑有期限的任务时，点「到期提醒」多选阶段，最早提前 3 天。多个阶段已经到达时合并提醒一次。点「设置」→「提醒与免打扰」可发送测试通知或设置静默时段。静默结束后已截止的任务不会补发。
+3. 点「设置」→「备份与恢复」保存 JSON，或选取已有备份预览后合并。**备份是明文**，请保存在可信位置。课程、标题和截止时间相同的记录保留本机版本。仅 JSON 可恢复，CSV 用于查看清单，ICS 用于导入日历。卸载应用前请先备份。
+4. DeepSeek 密钥入口移至「设置」→「密钥设置」。旧版单次提醒、已发送状态和任务优先级随升级保留。
+
+### 1.5 功能
+
+- 在首页搜索课程、标题或备注。点「★ 重要」只看重要与紧急任务，可叠加类别和状态。今日进度统计当前搜索、类别及重要筛选下今天到期的任务，切换状态只改变列表。
+- 在编辑页选择低、普通、重要或紧急。点「按截止时间」切换为优先级排序，选择自动保存。横向滑过卡片宽度的三分之一可完成或撤销，也可以点复选框。
+- 倒计时每分钟刷新，深色模式跟随系统。取消、延期未定、缺少明确新期限的通知需核对。AI 提取时保留本地草稿，比较两组建议后再保存。
+
 ### 安装与使用
 
-1. 用 Android 8.0 或更高版本的手机打开上方 APK，按系统提示安装。已安装同签名旧版时直接覆盖，已有记录会归入作业。卸载会删除本机数据。
+1. 用 Android 8.0 或更高版本的手机打开上方 APK，按系统提示安装。已安装同签名旧版时直接覆盖，已有任务和优先级会保留，未设置优先级的旧任务默认为普通。卸载会删除本机数据。
 2. 点 **添加待办**。选择蓝色「课程作业」填写课程、标题和截止时间，或选择青绿色「日常任务」只填标题。日常任务可以加备注、设置或清除期限。
 3. 点 **全部、作业、日常** 切换清单，再点顶部数字筛选状态。点卡片可编辑、切换类别或删除，勾选完成，再点可撤销。无期限任务排在有期限的未完成事项之后。
-4. 有期限的待办默认提前 2 小时提醒。可改为 15 分钟、30 分钟、1 小时、6 小时、24 小时或关闭。请允许发送通知。系统省电策略可能延迟提醒。
+4. 有期限的待办默认提前 2 小时提醒。可改为 15 分钟、30 分钟、1 小时、6 小时、1 天、3 天，可多选或关闭。请允许发送通知。系统省电策略可能延迟提醒。
 
 ### 从通知创建作业
 
 点 **通知提取**，选一张微信或 QQ 群通知截图，也可以粘贴文字。手机在本地识别中文和时间，生成可编辑的草稿。请逐项检查，尤其注意旧截图里「明天」对应的日期。只有确认后才会保存。
 
-复杂通知可选用 DeepSeek。在 **密钥设置** 填入[自己的 API Key](https://platform.deepseek.com/api_keys)，删除文本中的个人信息，再点 **AI 提取草稿**。每次最多生成 8 项，按个人账户用量计费。手动录入、截图识别、本地解析和提醒均无需密钥。
+复杂通知可选用 DeepSeek。在 **设置 → 密钥设置** 填入[自己的 API Key](https://platform.deepseek.com/api_keys)，删除文本中的个人信息，再点 **AI 提取草稿**。每次最多生成 8 项，按个人账户用量计费。手动录入、截图识别、本地解析和提醒均无需密钥。
 
 ### 数据和权限
 
@@ -32,6 +61,8 @@ Track assignments and everyday tasks on Android. Read Chinese screenshots offlin
 - 应用声明联网、发送通知、接收开机完成广播三项权限。重启后会恢复提醒安排。详见[安卓说明](docs/android.md)和[验收标准](docs/spec.md)。
 
 ## English
+
+Download Android 1.7 above for recurring tasks and weekly learning statistics. Completing a recurring task creates one future occurrence. Undo keeps that occurrence. The app also supports monthly and weekly calendars, multi-stage reminders and JSON backup/merge. CSV and ICS exports are for viewing and calendar import only. Backups contain plaintext task data. Version 1.5 added support for four priority levels, search across courses, titles and notes, a daily completion summary, live countdowns and system dark mode. Swipe a card horizontally to complete or undo. Local suggestions remain available during AI extraction.
 
 ### Install and use
 
@@ -45,7 +76,7 @@ Download the signed APK above on Android 8.0 or later. Install it over a previou
 
 Open **通知提取** and choose a screenshot or paste text. Chinese OCR and basic date parsing run on the device. Review each draft before saving, especially relative dates in older screenshots.
 
-For complex notices, add [your own DeepSeek key](https://platform.deepseek.com/api_keys) under **密钥设置**. Remove private details and tap **AI 提取草稿** to request up to eight drafts. Your account may incur charges. All other features work offline.
+For complex notices, add [your own DeepSeek key](https://platform.deepseek.com/api_keys) under **设置 → 密钥设置**. Remove private details and tap **AI 提取草稿** to request up to eight drafts. Your account may incur charges. All other features work offline.
 
 ### Privacy and permissions
 
@@ -77,6 +108,8 @@ python -m venv .venv
 ```
 
 打开 [localhost](http://127.0.0.1:8000)。可在启动前设置 `DEEPSEEK_API_KEY`。Open the local page in a browser. Optionally set the environment variable before starting the server.
+
+**1.7 本地验证 · Local verification** — Android 15 模拟器通过 241 项检查，网页版 26 项测试通过。No physical device or paid API was used.
 
 **1.3 验证 · Verification** — Android 15 模拟器通过 86 项检查，网页版通过 26 项测试。86 Android checks and 26 web tests passed. Physical devices and paid DeepSeek requests were not tested for this release.
 

@@ -22,7 +22,40 @@ final class Deadline {
         }catch(DateTimeException ignored){}
         return fallback;
     }
-    private static final Pattern CHANGE=Pattern.compile("延期至|延至|延后至|推迟到|推迟至|改为|改到|顺延至|延期到|调整为|更改为");
+    private static final Pattern CHANGE=Pattern.compile(
+        "延期|延至|延后|推迟|顺延|改到|(?:更改为|调整为|改为)(?=[:：]?(?:"+DATE+"|"+TIME+"|待定|另行))");
+    private static final Pattern CANCEL=Pattern.compile("(?<!未)(?<!不)取消(?!延期|推迟|顺延)|无需提交|不用交|不用提交|不再提交|无需上交");
+    private static final Pattern PENDING=Pattern.compile("(?:截止时间|提交时间|期限|时间|日期)待定|(?:延期|推迟)至待定|另行通知|待通知");
+    private static final Pattern FOLLOW_UP=Pattern.compile(
+        "(?:现已|现|已|该作业|截止时间|提交时间|时间|日期|具体时间|本次作业|本次)?"+
+        "(?:取消|延期|延至|延后|推迟|顺延|改到|改为|调整为|更改为|待定|另行通知|不用交|无需提交)");
+    // Keep corrections with the preceding deadline, but isolate independent assignments.
+    static String scope(String raw,String quote,String title){
+        int pos=raw.indexOf(quote);
+        if(quote.isEmpty() || pos<0 || pos!=raw.lastIndexOf(quote))return raw;
+        int left=pos,right=pos+quote.length();
+        String stops="。；;！";
+        while(left>0 && stops.indexOf(raw.charAt(left-1))<0)left--;
+        Matcher boundary=Pattern.compile("[。；;！]+[，,\\s]*|[，,](?=另交|另需|另外|还需)").matcher(raw);
+        boundary.region(right,raw.length());
+        right=raw.length();
+        while(boundary.find()){
+            String tail=raw.substring(boundary.end());
+            String subject=tail.split("[。；;！]",2)[0].trim();
+            boolean sameTask=!subject.isEmpty() && (subject.equals(title) ||
+                (subject.length()>=2 && title.endsWith(subject)) ||
+                (!title.isEmpty() && subject.startsWith(title)));
+            if(!sameTask && !FOLLOW_UP.matcher(tail).lookingAt()){
+                right=boundary.start();
+                break;
+            }
+        }
+        return raw.substring(left,right);
+    }
+
+    static boolean cancelled(String text){return CANCEL.matcher(text).find();}
+    static boolean revised(String text){return CHANGE.matcher(normalize(text)).find();}
+    static boolean uncertain(String text){return PENDING.matcher(text).find() || cancelled(text);}
     private static final Pattern OTHER=Pattern.compile("开会|上课|发布于|发布日期|发布时间|通知日期|发送时间|讲座|答疑|开考|集合|签到|开课|开始上课|取消|无需提交|不用交");
     private static final Pattern SUBMIT=Pattern.compile("截止|截至|最迟|前交|提交|上交|交作业|上传|收齐|ddl",Pattern.CASE_INSENSITIVE);
 
@@ -89,7 +122,7 @@ final class Deadline {
     }
 
     static String infer(String raw,LocalDate today){
-        if(raw.length()>6000)return "";
+        if(raw.length()>6000 || uncertain(normalize(raw)))return "";
         today=reference(raw,today);
         String s=normalize(raw);
         Matcher changed=CHANGE.matcher(s);

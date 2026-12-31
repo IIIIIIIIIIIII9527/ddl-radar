@@ -64,6 +64,8 @@ final class DeepSeek {
         if(root.length()!=1 || items.length()>8)throw new JSONException("task count");
         List<Draft> result=new ArrayList<>();
         java.time.LocalDate reference=Deadline.reference(raw,java.time.LocalDate.now());
+        // A short quote can omit a later correction in the same notice.
+        boolean changed=Deadline.revised(raw) || Deadline.uncertain(raw);
         Set<List<String>> seen=new HashSet<>();
         for(int i=0;i<items.length();i++){
             JSONObject o;
@@ -87,6 +89,11 @@ final class DeepSeek {
                     try {LocalDateTime.parse(due,Task.FORMAT);}
                     catch(java.time.DateTimeException invalid){due="";}
                 }
+            }
+            if(changed && !due.isEmpty()){
+                String scope=Deadline.scope(raw,evidence,o.getString("title"));
+                if(Deadline.uncertain(scope) ||
+                   (Deadline.revised(scope) && !due.equals(Deadline.infer(scope,reference))))due="";
             }
             Task task=new Task(0,o.getString("course"),o.getString("title"),due,false,
                 o.getString("details"),Task.DEFAULT_LEAD,false);

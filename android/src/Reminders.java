@@ -21,6 +21,14 @@ public final class Reminders extends BroadcastReceiver {
     static void dismiss(Context c,long id) {
         c.getSystemService(NotificationManager.class).cancel("task-"+id,1);
     }
+    static SharedPreferences preferences(Context c){
+        return c.getSharedPreferences("alerts",Context.MODE_PRIVATE);
+    }
+    static void test(Context c){
+        c.getSystemService(NotificationManager.class).notify("preview",1,new Notification.Builder(c,CHANNEL)
+            .setSmallIcon(R.drawable.bell).setContentTitle("DDL 雷达 · 测试提醒")
+            .setContentText("通知已开启，实际到达时间受系统省电策略影响。").setTimeoutAfter(30000).build());
+    }
     // Two delivery paths for the nearest event. The first to fire cancels both
     // and marks the row sent. A second queued broadcast reads that same row.
     static void sync(Context c,Store store) {
@@ -32,12 +40,17 @@ public final class Reminders extends BroadcastReceiver {
         if(!enabled(c))return;
         long now=System.currentTimeMillis(), next=Long.MAX_VALUE;
         ZoneId zone=ZoneId.systemDefault();
+        SharedPreferences prefs=preferences(c);
+        int from=prefs.getInt("from",0),until=prefs.getInt("until",0);
         for(Task t:store.all()){
-            long trigger=t.trigger(now,zone);
+            long trigger=t.trigger(now,zone,from,until);
             if(trigger==now){
                 try {
                     notifyDue(c,t,zone,now);
-                    store.markSent(t.id);
+                    int reached=t.schedule.reached(now,t.endMillis(zone));
+                    store.markSent(t.id,reached);
+                    Schedule remaining=new Schedule(t.schedule.selected,t.schedule.delivered|reached);
+                    next=Math.min(next,remaining.next(now,t.endMillis(zone),zone,from,until));
                 } catch(SecurityException denied) { return; }
             } else next=Math.min(next,trigger);
         }
@@ -48,9 +61,9 @@ public final class Reminders extends BroadcastReceiver {
     }
 
     private static void notifyDue(Context c,Task t,ZoneId zone,long now){
-        Intent home=new Intent(c,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Intent home=new Intent(c,MainActivity.class).setAction("cn.ddlradar.OPEN."+t.id).putExtra("task",t.id).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent open=PendingIntent.getActivity(c,0,home,PendingIntent.FLAG_IMMUTABLE);
-        long end=java.time.LocalDateTime.parse(t.due,Task.FORMAT).atZone(zone).toInstant().toEpochMilli();
+        long end=t.endMillis(zone);
         String msg=t.title+" · "+t.due.replace('T',' ')+" 截止";
         Notification n=new Notification.Builder(c,CHANNEL)
             .setSmallIcon(R.drawable.bell).setContentTitle(t.daily?"日常任务即将到期":t.course+" · 作业即将截止")
