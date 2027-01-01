@@ -21,6 +21,7 @@ final class Task {
     static final String[] PRIORITIES={"低","普通","重要","紧急"};
     static final int NORMAL=1;
     final int priority;
+    final int estimate,studied;
     static final int DEFAULT_LEAD=120;
 
     Task(long id, String course, String title, String due, boolean done) {
@@ -45,6 +46,14 @@ final class Task {
 
     Task(long id,String course,String title,String due,boolean done,String details,Schedule schedule,
          boolean daily,int priority,Recurrence repeat,String created,String updated,String completed){
+        this(id,course,title,due,done,details,schedule,daily,priority,repeat,created,updated,completed,0,0);
+    }
+    Task(long id,String course,String title,String due,boolean done,String details,Schedule schedule,
+         boolean daily,int priority,Recurrence repeat,String created,String updated,String completed,int estimate,int studied){
+        if((daily && estimate!=0) || estimate<0 || estimate>60000 || studied<0 || studied>estimate)
+            throw new IllegalArgumentException("预计时间需为 0 至 60000 分钟，已学习时间不能超过预计时间");
+        this.estimate=estimate;
+        this.studied=studied;
         if((done || due.isEmpty()) && repeat.unit!=0)throw new IllegalArgumentException("仅未完成且有期限的任务可重复");
         if(!done && !completed.isEmpty())throw new IllegalArgumentException("未完成任务不能有完成时间");
         this.repeat=repeat;
@@ -88,7 +97,7 @@ final class Task {
     Task toggled(LocalDateTime now){
         String stamp=now.format(FORMAT);
         return new Task(id,course,title,due,!done,details,schedule,daily,priority,
-            Recurrence.NONE,createdAt,stamp,done?"":stamp);
+            Recurrence.NONE,createdAt,stamp,done?"":stamp,estimate,studied);
     }
 
     Task successor(LocalDateTime now){
@@ -96,7 +105,7 @@ final class Task {
         String next=repeat.next(LocalDateTime.parse(due,FORMAT),now).format(FORMAT);
         String stamp=now.format(FORMAT);
         return new Task(0,course,title,next,false,details,new Schedule(schedule.selected,0),
-            daily,priority,repeat,stamp,stamp,"");
+            daily,priority,repeat,stamp,stamp,"",estimate,0);
     }
 
     String category(){return daily?"日常":"作业";}

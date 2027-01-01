@@ -26,11 +26,12 @@ final class Transfer {
         for(Task t:tasks){
             rows.put(new JSONObject().put("course",t.course).put("title",t.title).put("due",t.due)
                 .put("daily",t.daily).put("done",t.done).put("priority",t.priority).put("details",t.details)
+                .put("estimate",t.estimate).put("studied",t.studied)
                 .put("repeat",t.repeat.encode()).put("created",t.createdAt)
                 .put("updated",t.updatedAt).put("completed",t.completedAt)
                 .put("minutes",minutes(t.schedule.selected)).put("delivered",minutes(t.schedule.delivered)));
         }
-        return new JSONObject().put("format","ddl-radar").put("version",2).put("tasks",rows).toString();
+        return new JSONObject().put("format","ddl-radar").put("version",3).put("tasks",rows).toString();
     }
 
     private static void require(boolean ok)throws IOException{
@@ -58,13 +59,15 @@ final class Transfer {
         Set<String> fields=new HashSet<>();
         String repeat="",created="",updated="",completed="";
         String course="",title="",due="",details="";
-        int priority=0,selected=0,sent=0;
+        int priority=0,selected=0,sent=0,estimate=0,studied=0;
         boolean daily=false,done=false;
         r.beginObject();
         while(r.hasNext()){
             String key=r.nextName();
             require(fields.add(key));
             switch(key){
+                case "estimate":estimate=number(r);break;
+                case "studied":studied=number(r);break;
                 case "repeat":require(r.peek()==JsonToken.STRING);repeat=r.nextString();break;
                 case "created":require(r.peek()==JsonToken.STRING);created=r.nextString();break;
                 case "updated":require(r.peek()==JsonToken.STRING);updated=r.nextString();break;
@@ -83,10 +86,11 @@ final class Transfer {
         }
         r.endObject();
         require(fields.containsAll(Arrays.asList("course","title","details","due","daily","done","priority","minutes","delivered")));
-        schemas.add(fields.size()==9?1:2);
-        require((fields.size()==9 || fields.size()==13) && (!daily || course.isEmpty()) && (selected==0 || !due.trim().isEmpty()));
+        if(fields.size()>9)require(fields.containsAll(Arrays.asList("created","updated","completed","repeat")));
+        schemas.add(fields.size()==9?1:fields.size()==13?2:3);
+        require((fields.size()==9 || fields.size()==13 || fields.size()==15) && (!daily || course.isEmpty()) && (selected==0 || !due.trim().isEmpty()));
         Task t=new Task(0,course,title,due,done,details,new Schedule(selected,sent),daily,priority,
-            Recurrence.decode(repeat,due),created,updated,completed);
+            Recurrence.decode(repeat,due),created,updated,completed,estimate,studied);
         require(t.complete());
         return t;
     }
@@ -111,7 +115,7 @@ final class Transfer {
                 require(fields.add(key));
                 switch(key){
                     case "format":require("ddl-radar".equals(r.nextString()));break;
-                    case "version":version=number(r);require(version==1 || version==2);break;
+                    case "version":version=number(r);require(version>=1 && version<=3);break;
                     case "tasks":
                         r.beginArray();
                         while(r.hasNext()){
@@ -140,10 +144,10 @@ final class Transfer {
     }
 
     static String csv(List<Task> tasks){
-        StringBuilder out=new StringBuilder("\ufeff类别,课程,标题,截止时间,状态,优先级,提醒,备注,重复,创建时间,修改时间,完成时间\r\n");
+        StringBuilder out=new StringBuilder("\ufeff类别,课程,标题,截止时间,状态,优先级,提醒,备注,重复,创建时间,修改时间,完成时间,预计分钟,已学习分钟\r\n");
         for(Task t:tasks){
             String[] row={t.category(),t.course,t.title,t.due.replace('T',' '),t.done?"完成":"未完成",
-                Task.PRIORITIES[t.priority],Schedule.describe(t.schedule.selected),t.details,t.repeat.label(),t.createdAt,t.updatedAt,t.completedAt};
+                Task.PRIORITIES[t.priority],Schedule.describe(t.schedule.selected),t.details,t.repeat.label(),t.createdAt,t.updatedAt,t.completedAt,""+t.estimate,""+t.studied};
             for(int i=0;i<row.length;i++){
                 if(i!=0)out.append(',');
                 String field=row[i];

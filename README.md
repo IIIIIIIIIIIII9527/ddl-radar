@@ -4,7 +4,7 @@
 
 Track assignments and everyday tasks on Android. Read Chinese screenshots offline, review suggested deadlines and set local reminders.
 
-**[下载 Android 1.7 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v1.7/DDL-Radar-1.7.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
+**[下载 Android 2.0 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v2.0/DDL-Radar-2.0.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
 
 | 全部待办 · All tasks | 日常任务 · Everyday task | 截图提取 · Offline OCR |
 | :---: | :---: | :---: |
@@ -12,7 +12,21 @@ Track assignments and everyday tasks on Android. Read Chinese screenshots offlin
 
 ## 中文
 
-### 1.7 新功能
+### 2.0 新功能
+
+支持 Android 8.0 及以上系统。建议从 1.7 升级前先导出 JSON 备份，再下载并覆盖安装。
+
+| 批量识别 | 核对改期 | 学习计划 |
+| --- | --- | --- |
+| ![两张截图识别出三项](docs/batch-20.png) | ![对比原期限与新期限](docs/change-20.png) | ![未来七天学习安排](docs/plan-20.png) |
+
+- **通知变更**。匹配到已有作业时，点「核对已有任务」查看原期限、新期限和通知依据。点「检查并修改」后还需保存。日期矛盾或不明确时手选新期限。取消通知需明确确认删除，删除会停止该项重复和提醒。
+- **多图导入**。一次最多选择 8 张截图，整批文字最多 6000 字。可先编辑识别文字，将光标放在对应截图内补充发布日期。请保留截图分隔行。勾选完整且无冲突的新增草稿，核对后批量添加。相似任务与时间冲突要单独核对。
+- **学习计划**。在课程作业中填写预计用时和已学习分钟。点首页「计划」调整每天学习时段，查看接下来七天的建议。保存进度后重新分配剩余时间。日常任务不参与排期。
+- **可选 AI 拆解**。填写预计用时后点「AI 拆解学习步骤」，手动输入脱敏目标。确认发送后可核对步骤并追加到提交要求，保存作业后生效。排期本身无需密钥。
+- 2.0 的 JSON 备份可以保存学习进度，也能读取 1.6 和 1.7 的备份。旧版应用无法读取 2.0 的备份。
+
+### 1.7 功能
 
 | 重复周期 | 学习统计 | 课程占比 |
 | --- | --- | --- |
@@ -50,19 +64,19 @@ Track assignments and everyday tasks on Android. Read Chinese screenshots offlin
 
 ### 从通知创建作业
 
-点 **通知提取**，选一张微信或 QQ 群通知截图，也可以粘贴文字。手机在本地识别中文和时间，生成可编辑的草稿。请逐项检查，尤其注意旧截图里「明天」对应的日期。只有确认后才会保存。
+点 **通知提取**，选取 1 至 8 张微信或 QQ 群通知截图，也可以粘贴文字。手机在本地识别中文和时间，生成可编辑的草稿。请逐项检查，尤其注意旧截图里「明天」对应的日期。只有确认后才会保存。
 
 复杂通知可选用 DeepSeek。在 **设置 → 密钥设置** 填入[自己的 API Key](https://platform.deepseek.com/api_keys)，删除文本中的个人信息，再点 **AI 提取草稿**。每次最多生成 8 项，按个人账户用量计费。手动录入、截图识别、本地解析和提醒均无需密钥。
 
 ### 数据和权限
 
 - 待办存放在手机本地。系统选图器仅向应用提供你选中的图片。应用不读取聊天记录或其他应用的通知。
-- 仅点击 AI 提取时，应用才向 DeepSeek 发送整理后的通知文字、参考日期及提取指令。截图和任务库留在手机上。Android Keystore 保护用于加密 API Key 的密钥。
+- 点击 AI 提取会向 DeepSeek 发送整理后的通知文字、参考日期及提取指令。学习步骤拆解另行确认发送手填目标、预计分钟、参考日期和拆解要求。截图和任务库留在手机上。Android Keystore 保护用于加密 API Key 的密钥。
 - 应用声明联网、发送通知、接收开机完成广播三项权限。重启后会恢复提醒安排。详见[安卓说明](docs/android.md)和[验收标准](docs/spec.md)。
 
 ## English
 
-Download Android 1.7 above for recurring tasks and weekly learning statistics. Completing a recurring task creates one future occurrence. Undo keeps that occurrence. The app also supports monthly and weekly calendars, multi-stage reminders and JSON backup/merge. CSV and ICS exports are for viewing and calendar import only. Backups contain plaintext task data. Version 1.5 added support for four priority levels, search across courses, titles and notes, a daily completion summary, live countdowns and system dark mode. Swipe a card horizontally to complete or undo. Local suggestions remain available during AI extraction.
+Download Android 2.0 above to import up to eight screenshots at once, review changes to existing assignments and plan seven days of study. Export a JSON backup before upgrading from 1.7. Recurring tasks and weekly learning statistics remain available. Completing a recurring task creates one future occurrence. Undo keeps that occurrence. The app also supports monthly and weekly calendars, multi-stage reminders and JSON backup/merge. CSV and ICS exports are for viewing and calendar import only. Backups contain plaintext task data. Version 1.5 added support for four priority levels, search across courses, titles and notes, a daily completion summary, live countdowns and system dark mode. Swipe a card horizontally to complete or undo. Local suggestions remain available during AI extraction.
 
 ### Install and use
 
@@ -74,13 +88,13 @@ Download the signed APK above on Android 8.0 or later. Install it over a previou
 
 ### Import a notice
 
-Open **通知提取** and choose a screenshot or paste text. Chinese OCR and basic date parsing run on the device. Review each draft before saving, especially relative dates in older screenshots.
+Open **通知提取** and choose up to eight screenshots or paste text. Chinese OCR and basic date parsing run on the device. Review each draft before saving, especially relative dates in older screenshots.
 
-For complex notices, add [your own DeepSeek key](https://platform.deepseek.com/api_keys) under **设置 → 密钥设置**. Remove private details and tap **AI 提取草稿** to request up to eight drafts. Your account may incur charges. All other features work offline.
+For complex notices, add [your own DeepSeek key](https://platform.deepseek.com/api_keys) under **设置 → 密钥设置**. Remove private details and tap **AI 提取草稿** to request up to eight drafts. Your account may incur charges. Optional AI step suggestions also require a key. The scheduler works offline.
 
 ### Privacy and permissions
 
-Tasks stay in local SQLite storage. The system picker grants access to the selected image. The app has no chat or notification-reading access. Only an explicit AI request sends cleaned text, date context and extraction instructions to DeepSeek. Screenshots and the task database stay on your device. Android Keystore protects the key used to encrypt the API credential.
+Tasks stay in local SQLite storage. The system picker grants access to selected images. The app has no chat or notification-reading access. Only an explicit AI request sends cleaned text, date context and extraction instructions to DeepSeek. AI study steps require separate confirmation and use the goal you enter, estimated minutes, date context and instructions. Screenshots and the task database stay on your device. Android Keystore protects the key used to encrypt the API credential.
 
 The app declares internet access, notification posting and boot completion to restore reminders.
 
@@ -109,7 +123,7 @@ python -m venv .venv
 
 打开 [localhost](http://127.0.0.1:8000)。可在启动前设置 `DEEPSEEK_API_KEY`。Open the local page in a browser. Optionally set the environment variable before starting the server.
 
-**1.7 本地验证 · Local verification** — Android 15 模拟器通过 241 项检查，网页版 26 项测试通过。No physical device or paid API was used.
+**2.0 本地验证 · Local verification** — Android 15 模拟器通过 321 项检查，网页版 26 项测试通过。No physical device or paid API was used.
 
 **1.3 验证 · Verification** — Android 15 模拟器通过 86 项检查，网页版通过 26 项测试。86 Android checks and 26 web tests passed. Physical devices and paid DeepSeek requests were not tested for this release.
 

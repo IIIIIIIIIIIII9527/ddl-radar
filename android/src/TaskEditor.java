@@ -60,11 +60,15 @@ final class TaskEditor {
         EditText title=a.input("例如，提交项目报告",item.title);
         TextView due=a.button(item.due.isEmpty()?"选择日期和时间":item.due.replace('T',' '),a.PAPER,a.BLUE,null);
         due.setTag(item.due);
+        if(old!=null && draft!=null){
+            due.setTag(draft.task.due);
+            due.setText(draft.task.due.isEmpty()?"选择日期和时间":draft.task.due.replace('T',' '));
+        }
         if(preset!=null){
             String value=preset.atTime(23,59).format(Task.FORMAT);
             due.setTag(value);due.setText(value.replace('T',' '));
         }
-        EditText details=a.input("提交平台、格式、命名要求等",item.details);
+        EditText details=a.input("提交平台、格式、命名要求等",draft!=null?draft.task.details:item.details);
         details.setSingleLine(false); details.setMinLines(2); details.setMaxLines(6);
         details.setGravity(Gravity.TOP);
         int initial=old==null || item.due.isEmpty()?Schedule.bit(Task.DEFAULT_LEAD):item.schedule.selected;
@@ -100,6 +104,19 @@ final class TaskEditor {
             if(fields[i]==lead)group.addView(a.text("可多选。已到达的阶段合并提醒一次，系统省电或免打扰可能延迟通知。",12,a.GREY,false));
         }
         a.gap(body,12);
+        LinearLayout studyTime=a.box(false),times=a.box(true);
+        LinearLayout captionsRow=a.box(true);
+        captionsRow.addView(a.text("预计用时 · 分钟",14,a.GREY,true),a.weight());
+        a.gap(captionsRow,8);
+        captionsRow.addView(a.text("已学习 · 分钟",14,a.GREY,true),a.weight());
+        studyTime.addView(captionsRow);
+        EditText estimate=a.input("预计用时",item.estimate==0?"":""+item.estimate);
+        EditText studied=a.input("已学习",item.studied==0?"":""+item.studied);
+        for(EditText input:new EditText[]{estimate,studied})input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        times.addView(estimate,a.weight());a.gap(times,8);times.addView(studied,a.weight());
+        a.gap(studyTime,5);studyTime.addView(times);
+        studyTime.addView(a.button("AI 拆解学习步骤 · 可选",a.BG,a.BLUE,v->a.breakdown(details,estimate)));
+        body.addView(studyTime);
         LinearLayout repeatGroup=a.box(false);
         TextView repeat=a.button(item.repeat.label()+"  ▾",a.PAPER,a.BLUE,null);
         repeat.setTag(item.repeat);
@@ -132,6 +149,7 @@ final class TaskEditor {
             clear.setVisibility(personal && dated?View.VISIBLE:View.GONE);
             if(!dated)due.setText(personal?"不限时间 · 点击设置":"选择日期和时间");
             groups[3].setVisibility(personal && !dated?View.GONE:View.VISIBLE);
+            studyTime.setVisibility(personal?View.GONE:View.VISIBLE);
             repeatGroup.setVisibility(dated && !item.done?View.VISIBLE:View.GONE);
             captions[4].setText(personal?"备注 · 选填，最多 500 字":labels[4]);
             details.setHint(personal?"地点、物品或其他备忘":"提交平台、格式、命名要求等");
@@ -156,7 +174,8 @@ final class TaskEditor {
                 String stamp=LocalDateTime.now().format(Task.FORMAT);
                 Task task=new Task(item.id,course.getText().toString(),title.getText().toString(),end,
                     current.done,details.getText().toString(),plan,daily.isSelected(),(int)priority.getTag(),
-                    rule,item.id==0?stamp:current.createdAt,stamp,current.completedAt);
+                    rule,item.id==0?stamp:current.createdAt,stamp,current.completedAt,
+                    daily.isSelected()?0:minutes(estimate),daily.isSelected()?0:minutes(studied));
                 a.store.save(task);
                 dlg.dismiss();
                 a.afterSave(task,saved);
@@ -169,6 +188,11 @@ final class TaskEditor {
         dlg.show();
     }
 
+    private int minutes(EditText value){
+        if(value.length()==0)return 0;
+        try{return Integer.parseInt(value.getText().toString());}
+        catch(NumberFormatException e){throw new IllegalArgumentException("请输入 0 至 60000 分钟");}
+    }
     private void pick(TextView due,Runnable refresh) {
         String value=(String)due.getTag();
         LocalDateTime date=value.isEmpty()?LocalDate.now().atTime(23,59):LocalDateTime.parse(value,Task.FORMAT);

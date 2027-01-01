@@ -23,7 +23,7 @@ final class Deadline {
         return fallback;
     }
     private static final Pattern CHANGE=Pattern.compile(
-        "延期|延至|延后|推迟|顺延|改到|(?:更改为|调整为|改为)(?=[:：]?(?:"+DATE+"|"+TIME+"|待定|另行))");
+        "延期|延至|延后|推迟|顺延|改到|提前至|提前到|延长至|(?:更改为|调整为|改为)(?=[:：]?(?:"+DATE+"|"+TIME+"|待定|另行))");
     private static final Pattern CANCEL=Pattern.compile("(?<!未)(?<!不)取消(?!延期|推迟|顺延)|无需提交|不用交|不用提交|不再提交|无需上交");
     private static final Pattern PENDING=Pattern.compile("(?:截止时间|提交时间|期限|时间|日期)待定|(?:延期|推迟)至待定|另行通知|待通知");
     private static final Pattern FOLLOW_UP=Pattern.compile(
@@ -51,6 +51,13 @@ final class Deadline {
             }
         }
         return raw.substring(left,right);
+    }
+
+    static String originalDue(String raw){
+        String text=normalize(raw);
+        Matcher change=CHANGE.matcher(text);
+        if(!change.find())return "";
+        return infer(text.substring(0,change.start()),reference(raw,LocalDate.now()));
     }
 
     static boolean cancelled(String text){return CANCEL.matcher(text).find();}

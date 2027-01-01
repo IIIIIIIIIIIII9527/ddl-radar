@@ -57,6 +57,7 @@ final class Notice {
         Matcher action=ACTION.matcher(s);
         if(action.find()){
             String part=action.group(1).split("(?:到|至|截止|截至|请于|最迟|上传到|，|[（(])",2)[0].trim();
+            if(part.matches("^(?:方式|格式|平台|要求|时间|期限|日期|地点|地址|截止|至|到).*"))part="";
             if(!part.matches(".*(?:取消|无需|别交|\\d+:\\d+).*") && part.length()>=2 && !action.find())title=part;
         }
         if(title.isEmpty()){

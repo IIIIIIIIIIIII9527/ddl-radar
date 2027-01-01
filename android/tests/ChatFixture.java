@@ -21,6 +21,10 @@ class ChatFixture {
         g.setFont(new Font("Microsoft YaHei",Font.PLAIN,46));
         String[] lines=dark?new String[]{"【数据结构】请同学们注意","明晚八点前提交实验二报告，","格式为 PDF，上传到学习通。","下周五 16:30 前另交源码。"}:
              new String[]{"【软件工程】","请于2030年1月18日18:00前","提交实验报告，格式为 PDF，","按学号命名，上传到学习通。"};
+        if(args.length>1 && args[1].equals("change"))
+            lines=new String[]{"【软件工程】","实验报告延期至","2030年1月21日20:00。","提交方式不变。"};
+        if(args.length>1 && args[1].equals("batch"))
+            lines=new String[]{"【数据结构】","请于明晚八点前提交项目报告，","上传到学习通。","后天 20:30 前另交源码。"};
         for(int i=0;i<lines.length;i++)g.drawString(lines[i],186,562+i*94);
         g.setColor(new Color(0x92e469));g.fillRoundRect(719,1030,187,109,14,14);
         g.setColor(Color.BLACK);g.drawString("收到",761,1103);

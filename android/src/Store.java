@@ -7,7 +7,7 @@ import android.database.sqlite.*;
 import java.util.*;
 
 final class Store extends SQLiteOpenHelper {
-    private static final int VERSION=6;
+    private static final int VERSION=7;
     Store(Context c) { super(c, "radar.db", null, VERSION); }
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, course TEXT NOT NULL,"+
@@ -24,6 +24,11 @@ final class Store extends SQLiteOpenHelper {
         if(from<4 && to>=4)db.execSQL("ALTER TABLE tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 1 CHECK(priority BETWEEN 0 AND 3)");
         if(from<5 && to>=5)migrateStages(db);
         if(from<6 && to>=6)migrateHistory(db);
+        if(from<7 && to>=7)migrateStudy(db);
+    }
+    static void migrateStudy(SQLiteDatabase db){
+        db.execSQL("ALTER TABLE tasks ADD COLUMN estimate INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("ALTER TABLE tasks ADD COLUMN studied INTEGER NOT NULL DEFAULT 0");
     }
     static void migrateHistory(SQLiteDatabase db){
         for(String column:new String[]{"repeat_rule","created_at","updated_at","completed_at"})
@@ -44,11 +49,11 @@ final class Store extends SQLiteOpenHelper {
     static List<Task> query(SQLiteDatabase db,String where,String[] args){
         List<Task> tasks = new ArrayList<>();
         try (Cursor c = db.query("tasks",
-                new String[]{"id","course","title","due","done","details","lead","sent","daily","priority","repeat_rule","created_at","updated_at","completed_at"},
+                new String[]{"id","course","title","due","done","details","lead","sent","daily","priority","repeat_rule","created_at","updated_at","completed_at","estimate","studied"},
                 where,args,null,null,"done,(due=''),due,id")) {
             while(c.moveToNext()) tasks.add(new Task(c.getLong(0),c.getString(1),c.getString(2),c.getString(3),c.getInt(4)==1,
                 c.getString(5),new Schedule(c.getInt(6),c.getInt(7)),c.getInt(8)==1,c.getInt(9),
-                Recurrence.decode(c.getString(10),c.getString(3)),c.getString(11),c.getString(12),c.getString(13)));
+                Recurrence.decode(c.getString(10),c.getString(3)),c.getString(11),c.getString(12),c.getString(13),c.getInt(14),c.getInt(15)));
         }
         return tasks;
     }
@@ -70,6 +75,8 @@ final class Store extends SQLiteOpenHelper {
         v.put("created_at",t.createdAt);
         v.put("updated_at",t.updatedAt);
         v.put("completed_at",t.completedAt);
+        v.put("estimate",t.estimate);
+        v.put("studied",t.studied);
         if(t.id==0) db.insertOrThrow("tasks",null,v);
         else db.update("tasks",v,"id=?",new String[]{String.valueOf(t.id)});
     }

@@ -77,8 +77,9 @@ public class RadarTest {
         check(Transfer.additions(rows,copy).isEmpty());
         check(Transfer.additions(Collections.emptyList(),Arrays.asList(report,report)).size()==1);
         check(!json.contains("key") && !json.contains("\"id\""));
-        invalidBackup(json.replace("\"version\":2","\"version\":3"));
-        invalidBackup(json.replace("\"version\":2","\"version\":1"));
+        invalidBackup(json.replace("\"version\":3","\"version\":4"));
+        invalidBackup(json.replace("\"version\":3","\"version\":2"));
+        invalidBackup(json.replace("\"version\":3","\"version\":1"));
         invalidBackup(json.replace("2028-02-29","2027-02-29"));
         invalidBackup(json.replace("4320","531"));
         invalidBackup(json.replace("\"priority\":3","\"priority\":7"));
@@ -110,6 +111,7 @@ public class RadarTest {
             db.execSQL("INSERT INTO tasks(lead,sent) VALUES (120,1),(30,0),(0,0)");
             Store.migrateStages(db);
             Store.migrateHistory(db);
+            Store.migrateStudy(db);
             try(android.database.Cursor c=db.rawQuery("SELECT lead,sent FROM tasks ORDER BY id",null)){
                 check(c.moveToNext() && c.getInt(0)==middle && c.getInt(1)==middle);
                 check(c.moveToNext() && c.getInt(0)==Schedule.bit(30) && c.getInt(1)==0);
@@ -295,6 +297,7 @@ public class RadarTest {
         check(Dashboard.countdown(high,end).isEmpty() && Dashboard.countdown(urgent.toggled(),end).isEmpty());
         phaseThree();
         CycleStatsTest.run();
+        PhaseFiveTest.run();
         System.out.println(passed+" Android checks passed");
     }
 }

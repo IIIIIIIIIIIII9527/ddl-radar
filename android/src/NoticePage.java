@@ -7,7 +7,9 @@ import android.os.Build;
 import android.text.*;
 import android.view.*;
 import android.widget.*;
-import java.util.List;
+import java.util.*;
+import android.net.Uri;
+import java.time.LocalDate;
 import java.util.concurrent.ExecutorService;
 
 final class NoticePage {
@@ -15,7 +17,7 @@ final class NoticePage {
     private final MainActivity a;
     private final Vault vault;
     private final ExecutorService worker;
-    private java.util.function.Consumer<android.net.Uri> selectedImage;
+    private java.util.function.Consumer<List<Uri>> selectedImage;
 
     NoticePage(MainActivity activity,Vault vault,ExecutorService worker){
         a=activity;
@@ -23,29 +25,38 @@ final class NoticePage {
         this.worker=worker;
     }
 
-    void accept(android.net.Uri uri){
+    void accept(Intent data){
+        Set<Uri> photos=new LinkedHashSet<>();
+        if(data.getClipData()!=null){
+            for(int i=0;i<data.getClipData().getItemCount() && photos.size()<=NoticeReview.MAX_IMAGES;i++)
+                photos.add(data.getClipData().getItemAt(i).getUri());
+        }else photos.add(data.getData());
+        photos.remove(null);
+        if(photos.size()>NoticeReview.MAX_IMAGES){a.toast("请一次最多选择 8 张图片");return;}
+        if(photos.isEmpty())return;
         if(selectedImage==null)show();
-        selectedImage.accept(uri);
+        selectedImage.accept(new ArrayList<>(photos));
     }
 
     private void chooseImage(){
         if(Build.VERSION.SDK_INT>=33){
             try {
                 a.startActivityForResult(new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES)
+                    .putExtra(android.provider.MediaStore.EXTRA_PICK_IMAGES_MAX,NoticeReview.MAX_IMAGES)
                     .setType("image/*"),PICK_SCREENSHOT);
                 return;
             }catch(android.content.ActivityNotFoundException unavailable){ /* use documents picker */ }
         }
         try{
             a.startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),PICK_SCREENSHOT);
+                .putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"),PICK_SCREENSHOT);
         }catch(android.content.ActivityNotFoundException unavailable){a.toast("无法打开相册，请改用粘贴文字");}
     }
     void show(){
         LinearLayout body=a.box(false);
         Dialog dlg=a.sheet(body,"通知提取");
         a.gap(body,16);
-        TextView pick=a.button("从相册选择通知截图",a.BLUE,a.PAPER,null);
+        TextView pick=a.button("选择通知截图 · 最多 8 张",a.BLUE,a.PAPER,null);
         body.addView(pick);
         TextView ocrStatus=a.text("微信 / QQ 群截图 · 手机本地识别，图片不上传",13,a.GREY,false);
         a.gap(body,6);body.addView(ocrStatus);a.gap(body,14);
@@ -53,6 +64,16 @@ final class NoticePage {
         EditText notice=a.input("例如：软件工程明晚八点前提交报告。","");
         notice.setSingleLine(false); notice.setMinLines(4); notice.setMaxLines(8);
         notice.setGravity(Gravity.TOP);body.addView(notice);a.gap(body,10);
+        body.addView(a.button("在光标所在截图补充发布日期",a.BG,a.BLUE,v->{
+            if(!notice.isEnabled())return;
+            LocalDate today=LocalDate.now();
+            new DatePickerDialog(a,(picker,y,m,d)->{
+                String value=notice.getText().toString();
+                int i=value.lastIndexOf(NoticeReview.DIVIDER,notice.getSelectionStart()-NoticeReview.DIVIDER.length());
+                int start=i<0?0:i+NoticeReview.DIVIDER.length();
+                notice.getText().insert(start,"发布日期："+LocalDate.of(y,m+1,d)+"\n");
+            },today.getYear(),today.getMonthValue()-1,today.getDayOfMonth()).show();
+        }));
         TextView local=a.button("手动补全作业",a.LIGHT,a.BLUE,null);
         body.addView(local);
         TextView info=a.text("本地识别时间，无需联网。未注明发布日期时以今天为准。",13,a.GREY,false);
@@ -69,34 +90,43 @@ final class NoticePage {
         controls.addView(run,a.weight());body.addView(controls);a.gap(body,10);
         TextView feedback=a.text("",14,a.BLUE,false);body.addView(feedback);
         LinearLayout results=a.box(false);body.addView(results);
-        selectedImage=uri->{
+        java.util.concurrent.atomic.AtomicBoolean closed=new java.util.concurrent.atomic.AtomicBoolean();
+        selectedImage=photos->{
             pick.setEnabled(false);run.setEnabled(false);local.setEnabled(false);notice.setEnabled(false);
             pick.setText("正在本地识别…");
-            ocrStatus.setText("首次加载离线识别模型可能需要几秒");
             worker.execute(()->{
-                Bitmap image=null;
-                String output="";
-                try{
-                    image=ScreenshotOcr.decode(a,uri);
-                    output=Notice.fromImage(new ScreenshotOcr().read(a,image));
-                }catch(Exception | LinkageError | OutOfMemoryError error){
-                    android.util.Log.w("RadarOCR",error.getClass().getSimpleName());
-                }finally{if(image!=null)image.recycle();}
-                String recognized=output;
+                List<String> pages=new ArrayList<>(),failed=new ArrayList<>();
+                for(Uri uri:photos){
+                    if(closed.get() || Thread.currentThread().isInterrupted())return;
+                    int index=pages.size()+1;
+                    a.runOnUiThread(()->ocrStatus.setText("本地识别 "+index+" / "+photos.size()));
+                    Bitmap image=null;
+                    String output="";
+                    try{
+                        if(!"content".equals(uri.getScheme()))throw new java.io.IOException();
+                        image=ScreenshotOcr.decode(a,uri);
+                        output=Notice.fromImage(new ScreenshotOcr().read(a,image));
+                    }catch(Exception | LinkageError | OutOfMemoryError error){
+                        android.util.Log.w("RadarOCR",error.getClass().getSimpleName());
+                    }finally{if(image!=null)image.recycle();}
+                    pages.add(output);
+                    if(output.isEmpty())failed.add(""+index);
+                }
                 a.runOnUiThread(()->{
                     if(a.isDestroyed() || !dlg.isShowing())return;
-                    pick.setText("从相册选择通知截图");
+                    pick.setText("选择通知截图 · 最多 8 张");
                     pick.setEnabled(true);run.setEnabled(true);local.setEnabled(true);notice.setEnabled(true);
-                    if(recognized.isEmpty()){
+                    if(failed.size()==photos.size()){
                         ocrStatus.setText("未识别到文字，请换清晰截图或裁剪后重试。原输入已保留。");
                     }else{
-                        notice.setText(recognized);
-                        ocrStatus.setText("已本地识别 "+recognized.length()+" 字 · 请核对日期和数字");
+                        notice.setText(String.join(NoticeReview.DIVIDER,pages));
+                        ocrStatus.setText("已识别 "+(pages.size()-failed.size())+" / "+pages.size()+" 张"+
+                            (failed.isEmpty()?"":" · 未识别 "+failed)+" · 请核对文字和发布日期");
                     }
                 });
             });
         };
-        dlg.setOnDismissListener(d->selectedImage=null);
+        dlg.setOnDismissListener(d->{closed.set(true);selectedImage=null;});
         pick.setOnClickListener(v->{
             if(notice.length()==0)chooseImage();
             else new AlertDialog.Builder(a).setMessage("识别成功后会替换当前通知和草稿，继续吗？")
@@ -107,26 +137,35 @@ final class NoticePage {
             a.editor(null,new DeepSeek.Draft(Notice.suggest(raw),raw.length()<=160?raw:""),dlg::dismiss);
         });
         notice.addTextChangedListener(new TextWatcher(){
-            public void beforeTextChanged(CharSequence s,int a,int b,int c){}
-            public void onTextChanged(CharSequence s,int a,int b,int c){}
+            int generation;
+            public void beforeTextChanged(CharSequence s,int start,int b,int c){}
+            public void onTextChanged(CharSequence s,int start,int b,int c){}
             public void afterTextChanged(Editable s){
+                int version=++generation;
                 results.removeAllViews();feedback.setText("");run.setTag(null);
                 suggestions.removeAllViews();info.setTextColor(a.GREY);
-                local.setVisibility(View.VISIBLE);
-                List<DeepSeek.Draft> multiple=Notice.split(s.toString());
-                if(!multiple.isEmpty()){
-                    local.setVisibility(View.GONE);
-                    info.setText("本地识别到 "+multiple.size()+" 项 · 0 token，请逐项核对");
-                    for(DeepSeek.Draft draft:multiple)showDraft(suggestions,draft);
-                    return;
-                }
-                Task suggestion=Notice.suggest(s.toString());
-                local.setText(suggestion.due.isEmpty()?"本地草稿 · 手动补全":"核对草稿 · "+suggestion.due.replace('T',' ')+"  ›");
-                String summary=TextUtils.join(" · ",new String[]{suggestion.course.isEmpty()?"课程待补充":suggestion.course,
-                    suggestion.title.isEmpty()?"作业待补充":suggestion.title});
-                String warning=s.length()>6000?"通知超过 6000 字，请分段粘贴。":Notice.warning(s.toString(),suggestion);
-                info.setText(warning.isEmpty()?summary+"（本地 0 token）":warning);
-                info.setTextColor(warning.isEmpty()?a.GREY:a.TONE[1]);
+                String raw=s.toString();
+                local.setVisibility(raw.trim().isEmpty()?View.VISIBLE:View.GONE);
+                if(raw.length()>6000){info.setText("通知超过 6000 字，请分批粘贴。");return;}
+                info.setText("本地解析 · 未注明发布日期时以今天为准");
+                notice.postDelayed(()->{
+                    if(version!=generation || closed.get() || a.isDestroyed())return;
+                    List<Task> existing=a.store.all();
+                    worker.execute(()->{
+                        try{
+                            List<NoticeReview.Entry> rows=NoticeReview.parse(raw,existing);
+                            a.runOnUiThread(()->{
+                                if(version!=generation || closed.get() || a.isDestroyed())return;
+                                if(rows.isEmpty()){local.setVisibility(View.VISIBLE);return;}
+                                boolean batch=raw.contains(NoticeReview.DIVIDER) || rows.size()>1;
+                                info.setText("本地识别 "+rows.size()+" 项 · 请核对期限和来源");
+                                new ReviewCards(a,suggestions,rows,batch);
+                            });
+                        }catch(IllegalArgumentException ex){
+                            a.runOnUiThread(()->{if(version==generation)info.setText("请分批输入，检查文字长度和格式");});
+                        }
+                    });
+                },250);
             }
         });
         run.setOnClickListener(v->{
@@ -139,23 +178,6 @@ final class NoticePage {
             worker.execute(()->request(dlg,raw,run,feedback,notice,results,pick));
         });
         dlg.show();
-    }
-
-    private void showDraft(LinearLayout results,DeepSeek.Draft draft){
-        Task t=draft.task;
-        a.gap(results,12);
-        LinearLayout card=a.box(false);card.setBackground(a.shape(a.PAPER,16));a.pad(card,14,12,14,12);
-        card.addView(a.text(t.course.isEmpty()?"课程待补充":t.course,14,a.GREY,false));
-        card.addView(a.text(t.title,17,a.INK,true));a.gap(card,6);
-        card.addView(a.text(t.due.isEmpty()?"期限待核对，请手动选择":t.due.replace('T',' ')+" 截止",15,a.BLUE,true));
-        if(!draft.evidence.isEmpty())card.addView(a.text("原文 · "+draft.evidence,13,a.GREY,false));
-        if(!t.details.isEmpty())card.addView(a.text(t.details,14,a.INK,false));
-        a.gap(card,8);
-        TextView confirm=a.button("核对并添加",a.LIGHT,a.BLUE,null);
-        confirm.setOnClickListener(v->a.editor(null,draft,()->{
-            confirm.setText("✓ 已添加");confirm.setEnabled(false);card.setAlpha(0.65f);
-        }));
-        card.addView(confirm);results.addView(card);
     }
 
     private void request(Dialog dlg,String raw,TextView run,TextView feedback,EditText notice,LinearLayout results,TextView pick){
@@ -179,7 +201,10 @@ final class NoticePage {
             if(drafts!=null && !drafts.isEmpty())run.setTag(raw);
             feedback.setText(drafts==null || drafts.isEmpty()?hint+" 上方本地草稿仍可用。":"AI 草稿 · "+hint);
             if(conflict)results.addView(a.text("本地与 AI 的截止时间不同，请对照原文核对。",14,a.TONE[1],true));
-            if(drafts!=null)for(DeepSeek.Draft d:drafts)showDraft(results,d);
+            if(drafts!=null && !drafts.isEmpty()){
+                List<NoticeReview.Entry> rows=NoticeReview.fromAI(raw,drafts,a.store.all());
+                new ReviewCards(a,results,rows,rows.size()>1 || raw.contains(NoticeReview.DIVIDER));
+            }
         });
     }
 }

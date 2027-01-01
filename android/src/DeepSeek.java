@@ -35,6 +35,28 @@ final class DeepSeek {
             .put("stream",false).put("max_tokens",2048);
     }
 
+    static String steps(String response,int minutes)throws JSONException{
+        JSONObject answer=content(response);
+        JSONArray rows=answer.getJSONArray("steps");
+        if(answer.length()!=1 || rows.length()<1 || rows.length()>8)throw new JSONException("steps");
+        StringBuilder summary=new StringBuilder();
+        int sum=0;
+        for(int i=0;i<rows.length();i++){
+            JSONArray row=rows.getJSONArray(i);
+            if(row.length()!=2 || !(row.get(0) instanceof String) || !(row.get(1) instanceof Integer))
+                throw new JSONException("step");
+            String text=row.getString(0).trim();
+            int n=row.getInt(1);
+            if(text.isEmpty() || text.length()>40 || text.matches("(?s).*\\p{Cntrl}.*") || n<1 || n>minutes)
+                throw new JSONException("step");
+            if(i>0)summary.append('\n');
+            summary.append(i+1).append(". ").append(text).append(" · ").append(n).append(" 分钟");
+            sum+=n;
+        }
+        if(sum!=minutes)throw new JSONException("total");
+        return summary.toString();
+    }
+
     private static JSONObject content(String response) throws JSONException {
         JSONObject choice = new JSONObject(response).getJSONArray("choices").getJSONObject(0);
         if (!"stop".equals(choice.optString("finish_reason"))) throw new JSONException("incomplete");
@@ -63,7 +85,8 @@ final class DeepSeek {
         JSONArray items=root.getJSONArray(compact?"t":"tasks");
         if(root.length()!=1 || items.length()>8)throw new JSONException("task count");
         List<Draft> result=new ArrayList<>();
-        java.time.LocalDate reference=Deadline.reference(raw,java.time.LocalDate.now());
+        String[] pages=raw.split(java.util.regex.Pattern.quote(NoticeReview.DIVIDER),-1);
+        java.time.LocalDate today=java.time.LocalDate.now();
         // A short quote can omit a later correction in the same notice.
         boolean changed=Deadline.revised(raw) || Deadline.uncertain(raw);
         Set<List<String>> seen=new HashSet<>();
@@ -80,7 +103,10 @@ final class DeepSeek {
             String evidence=o.getString("evidence").trim();
             if(evidence.length()>160 || !raw.contains(evidence))evidence="";
             String due=o.getString("due").trim();
-            if(!Deadline.hasDateAndClock(evidence))due="";
+            int source=NoticeReview.sourceOf(pages,evidence);
+            String context=source==0?raw:pages[source-1];
+            java.time.LocalDate reference=Deadline.reference(context,today);
+            if(source==0 || !Deadline.hasDateAndClock(evidence))due="";
             else {
                 String local=Deadline.infer(evidence,reference);
                 if(compact && due.isEmpty())due=local;
@@ -91,7 +117,7 @@ final class DeepSeek {
                 }
             }
             if(changed && !due.isEmpty()){
-                String scope=Deadline.scope(raw,evidence,o.getString("title"));
+                String scope=Deadline.scope(context,evidence,o.getString("title"));
                 if(Deadline.uncertain(scope) ||
                    (Deadline.revised(scope) && !due.equals(Deadline.infer(scope,reference))))due="";
             }
@@ -124,7 +150,10 @@ final class DeepSeek {
     static Reply extract(String token, String prompt, String notice) throws Exception {
         notice=Notice.clean(notice);
         if (notice.trim().isEmpty() || notice.length()>6000) throw new IllegalArgumentException();
-        byte[] payload = body(prompt,notice).toString().getBytes(UTF_8);
+        return new Reply(post(token,body(prompt,notice)),notice);
+    }
+    static String post(String token,JSONObject request) throws Exception {
+        byte[] payload = request.toString().getBytes(UTF_8);
         HttpsURLConnection conn = (HttpsURLConnection)new URL(URL_CHAT).openConnection();
         try {
             conn.setInstanceFollowRedirects(false);
@@ -139,7 +168,7 @@ final class DeepSeek {
             try (OutputStream out = conn.getOutputStream()) { out.write(payload); }
             int code = conn.getResponseCode();
             if (code!=200) throw new ApiError(error(code));
-            return new Reply(read(conn.getInputStream()),notice);
+            return read(conn.getInputStream());
         } finally { conn.disconnect(); }
     }
 

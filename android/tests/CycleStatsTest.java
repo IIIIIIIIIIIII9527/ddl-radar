@@ -81,6 +81,7 @@ final class CycleStatsTest {
             db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY,course TEXT,title TEXT,due TEXT,details TEXT,priority INTEGER,daily INTEGER,done INTEGER,lead INTEGER,sent INTEGER,UNIQUE(course,title,due))");
             db.execSQL("INSERT INTO tasks VALUES(1,'数学','复习','2026-12-01T20:00','备注',2,0,1,9,8)");
             Store.migrateHistory(db);
+            Store.migrateStudy(db);
             Task old=Store.query(db,null,null).get(0);
             check(old.completedAt.isEmpty() && old.repeat.unit==0 && old.createdAt.isEmpty());
             check(old.schedule.delivered==8 && old.priority==2);

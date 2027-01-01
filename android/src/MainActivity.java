@@ -57,17 +57,21 @@ public final class MainActivity extends Activity {
         insets(root);
         setContentView(root);
         LinearLayout bar=box(true);
-        pad(bar,18,10,18,10);
+        pad(bar,12,10,12,10);
         ImageView icon=new ImageView(this);
         icon.setImageResource(R.drawable.radar);
         bar.addView(icon,dp(34),dp(34));
-        TextView name=text("  DDL 雷达",21,INK,true);
+        TextView name=text("  DDL 雷达",18,INK,true);
+        name.setSingleLine();name.setAutoSizeTextTypeUniformWithConfiguration(11,18,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         bar.addView(name,weight());
+        bar.addView(button("计划",LIGHT,BLUE,v->new PlanPage(this)));
+        gap(bar,6);
         bar.addView(button("日历",LIGHT,BLUE,v->new CalendarPage(this)));
         gap(bar,8);
         bar.addView(button("统计",LIGHT,BLUE,v->new StatsPage(this)));
         gap(bar,8);
         bar.addView(button("设置",LIGHT,BLUE,v->options()));
+        for(int i=2;i<bar.getChildCount();i++)if(bar.getChildAt(i) instanceof TextView)pad(bar.getChildAt(i),8,8,8,8);
         root.addView(bar);
         LinearLayout tools=box(true);pad(tools,16,0,16,8);
         search=input("搜索课程、标题或备注","");
@@ -392,6 +396,7 @@ public final class MainActivity extends Activity {
         e.setBackground(shape(PAPER,12)); e.setMinHeight(dp(50)); pad(e,12,10,12,10);
         return e;
     }
+    void breakdown(EditText details,EditText estimate){Breakdown.show(this,vault,worker,details,estimate);}
     void settings(){
         LinearLayout body=box(false);
         pad(body,22,12,22,0);
@@ -452,7 +457,7 @@ public final class MainActivity extends Activity {
         super.onActivityResult(code,result,data);
         if(code>=Transfer.JSON && code<=Transfer.IMPORT && result==RESULT_OK && data!=null && data.getData()!=null)
             FilesPage.process(this,worker,code,data.getData());
-        if(code==NoticePage.PICK_SCREENSHOT && result==RESULT_OK && data!=null && data.getData()!=null)
-            notices.accept(data.getData());
+        if(code==NoticePage.PICK_SCREENSHOT && result==RESULT_OK && data!=null)
+            notices.accept(data);
     }
 }
