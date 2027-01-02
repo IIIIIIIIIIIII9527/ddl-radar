@@ -93,7 +93,7 @@ final class ReviewCards {
             a.toast("任务已变化，请重新核对通知");return;
         }
         boolean cancel=row.kind==NoticeReview.Kind.CANCEL;
-        String change=cancel?"确认删除会移除本项、停止重复并撤回提醒。":
+        String change=cancel?"确认删除会移除本项及专注记录、停止重复并撤回提醒。":
             row.kind==NoticeReview.Kind.DETAILS?"核对提交要求，保留原期限。":
             row.task.due.isEmpty()?"新期限不明确，请手动选择。":"新期限 "+row.task.due.replace('T',' ');
         if(NoticeReview.contradictory(old,row))change+="\n原期限或改期方向与通知不符，请手动选择。";

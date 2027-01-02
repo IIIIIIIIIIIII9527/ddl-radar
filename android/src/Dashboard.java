@@ -34,7 +34,7 @@ final class Dashboard {
 
     static String countdown(Task t,LocalDateTime now){
         if(t.done || t.due.isEmpty())return "";
-        long minutes=Duration.between(now.withSecond(0).withNano(0),LocalDateTime.parse(t.due,Task.FORMAT)).toMinutes();
+        long minutes=Duration.between(now.withSecond(0).withNano(0),t.deadline).toMinutes();
         if(minutes==0)return "刚刚到期";
         long n=Math.abs(minutes);
         String value;

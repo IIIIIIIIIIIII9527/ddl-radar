@@ -36,7 +36,7 @@ final class StudyPlan {
         // Earliest deadline first. Within the same window prioritize urgent assignments.
         queue.sort(Comparator.comparing((Task t)->t.due).thenComparingInt(t->-t.priority).thenComparingLong(t->t.id));
         for(Task t:queue){
-            LocalDateTime due=LocalDateTime.parse(t.due,Task.FORMAT);
+            LocalDateTime due=t.deadline;
             int left=t.estimate-t.studied;
             total+=left;
             int[] room=new int[7];

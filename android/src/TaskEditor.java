@@ -183,7 +183,7 @@ final class TaskEditor {
             catch(IllegalArgumentException e){a.toast(e.getMessage());}
         });
         if(old!=null)body.addView(a.button("删除待办",a.BG,a.TONE[0],v->new AlertDialog.Builder(a)
-            .setMessage("确认删除「"+old.title+"」？"+(old.repeat.unit==0?"":"删除后将停止重复。")).setNegativeButton("取消",null)
+            .setMessage("确认删除「"+old.title+"」？"+(old.daily?"":"本项专注计时和记录会一并删除。")+(old.repeat.unit==0?"":"删除后将停止重复。")).setNegativeButton("取消",null)
             .setPositiveButton("删除",(d,w)->{a.store.delete(old);dlg.dismiss();a.changed(old.id);if(saved!=null)saved.run();}).show()));
         dlg.show();
     }

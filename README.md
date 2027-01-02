@@ -4,13 +4,26 @@
 
 Track assignments and everyday tasks on Android. Read Chinese screenshots offline, review suggested deadlines and set local reminders.
 
-**[下载 Android 2.0 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v2.0/DDL-Radar-2.0.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
+**[下载 Android 2.1 APK · Download APK](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v2.1/DDL-Radar-2.1.apk)**　·　[更新记录 · Releases](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases)　·　[English](#english)　·　[Build & tests](#build-and-tests)
 
 | 全部待办 · All tasks | 日常任务 · Everyday task | 截图提取 · Offline OCR |
 | :---: | :---: | :---: |
 | ![首页与搜索](docs/home-15.png) | ![日常任务编辑与提醒](docs/daily.png) | ![识别模拟群通知中的两项作业](docs/ocr-demo.png) |
 
 ## 中文
+
+### 2.1 新功能
+
+支持 Android 8.0 及以上系统。从 2.0 升级前，建议先导出 JSON 备份，再覆盖安装。查看[升级说明与验收记录](docs/release-2.1.md)或下载 [SHA-256 校验文件](https://github.com/IIIIIIIIIIIII9527/ddl-radar/releases/download/v2.1/DDL-Radar-2.1.apk.sha256)。
+
+| 从计划开始专注 | 核对学习时长 |
+| --- | --- |
+| ![计时页显示剩余时间和已学习分钟](docs/focus-21.png) | ![近七天的专注趋势及课程分钟数](docs/focus-stats-21.png) |
+
+- 先给未完成作业填写预计分钟，再点「计划 → 开始专注」。一次可设 1 至 120 分钟，最多为作业剩余时间。支持暂停、继续和放弃，返回首页可重新打开。
+- 结束后确认记录，整分钟会加到已学习进度并触发重新排期。计时结束不会自动提交或完成作业。
+- 「统计 → 作业」按确认日期汇总本机专注时长。手填进度不计入计时统计。JSON 备份保留作业进度，计时和每日统计仅保存在本机。
+- 首页和计划页每组最多显示 30 条。搜索、筛选、排序和排期仍覆盖全部记录。
 
 ### 2.0 新功能
 
@@ -76,7 +89,9 @@ Track assignments and everyday tasks on Android. Read Chinese screenshots offlin
 
 ## English
 
-Download Android 2.0 above to import up to eight screenshots at once, review changes to existing assignments and plan seven days of study. Export a JSON backup before upgrading from 1.7. Recurring tasks and weekly learning statistics remain available. Completing a recurring task creates one future occurrence. Undo keeps that occurrence. The app also supports monthly and weekly calendars, multi-stage reminders and JSON backup/merge. CSV and ICS exports are for viewing and calendar import only. Backups contain plaintext task data. Version 1.5 added support for four priority levels, search across courses, titles and notes, a daily completion summary, live countdowns and system dark mode. Swipe a card horizontally to complete or undo. Local suggestions remain available during AI extraction.
+Android 2.1 adds offline focus timers to the study plan. Confirm whole minutes to update assignment progress and recalculate the schedule. The statistics page groups recorded time by day and course. JSON backups include cumulative progress. Timer sessions and daily history stay on this device.
+
+Download Android 2.1 above to import up to eight screenshots at once, review changes to existing assignments and plan seven days of study. Export a JSON backup before upgrading. Recurring tasks and weekly learning statistics remain available. Completing a recurring task creates one future occurrence. Undo keeps that occurrence. The app also supports monthly and weekly calendars, multi-stage reminders and JSON backup/merge. CSV and ICS exports are for viewing and calendar import only. Backups contain plaintext task data. Version 1.5 added support for four priority levels, search across courses, titles and notes, a daily completion summary, live countdowns and system dark mode. Swipe a card horizontally to complete or undo. Local suggestions remain available during AI extraction.
 
 ### Install and use
 
@@ -122,6 +137,8 @@ python -m venv .venv
 ```
 
 打开 [localhost](http://127.0.0.1:8000)。可在启动前设置 `DEEPSEEK_API_KEY`。Open the local page in a browser. Optionally set the environment variable before starting the server.
+
+**2.1 本地验证 · Local verification** — Android 15 模拟器通过 381 项检查，网页端通过 26 项测试。已验证 2.0 覆盖升级和 5000 条任务分页。No physical device or paid API was used.
 
 **2.0 本地验证 · Local verification** — Android 15 模拟器通过 321 项检查，网页版 26 项测试通过。No physical device or paid API was used.
 

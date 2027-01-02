@@ -24,7 +24,8 @@ public final class MainActivity extends Activity {
     private boolean important, byPriority;
     private EditText search;
     private TextView star,clearSearch;
-    private final Runnable refreshSearch=()->{render();this.scroll.scrollTo(0,0);};
+    private int pageIndex;
+    private final Runnable refreshSearch=()->showPage(0);
     Store store;
     private Vault vault;
     private LinearLayout root, list;
@@ -231,7 +232,24 @@ public final class MainActivity extends Activity {
         tab.setSelected(chosen);
     }
 
-    private void render(){
+    private void showPage(int index){
+        pageIndex=index;render();scroll.scrollTo(0,0);
+    }
+    void pager(LinearLayout target,PageSlice<?> slice,java.util.function.IntConsumer show){
+        if(slice.pages==1)return;
+        int current=slice.index;
+        LinearLayout row=box(true);
+        TextView back=button("上一页",LIGHT,BLUE,v->show.accept(current-1));
+        TextView next=button("下一页",LIGHT,BLUE,v->show.accept(current+1));
+        back.setEnabled(current>0);next.setEnabled(current+1<slice.pages);
+        if(!back.isEnabled())back.setAlpha(.45f);
+        if(!next.isEnabled())next.setAlpha(.45f);
+        TextView label=text((current+1)+" / "+slice.pages,14,GREY,true);label.setGravity(Gravity.CENTER);
+        row.addView(back,weight());row.addView(label,weight());row.addView(next,weight());
+        target.addView(row);gap(target,10);
+    }
+
+    void render(){
         list.removeAllViews();
         LocalDateTime now=LocalDateTime.now();
         Dashboard view=new Dashboard(store.all(),now,search.getText().toString(),category,filter,important,byPriority);
@@ -264,10 +282,15 @@ public final class MainActivity extends Activity {
             item.setBackground(shape(filter==k ? 0xff385596 : NAVY,12)); pad(item,0,4,0,4);
             item.addView(text(""+count[k],21,new int[]{0xffffaca5,0xffffd491,0xffbed4ff,MINT}[k],true));
             item.addView(text(labels[k],12,0xffd5e2fe,false));
-            item.setOnClickListener(v->{filter=filter==index ? -1 : index; render();});
+            item.setOnClickListener(v->{filter=filter==index ? -1 : index; showPage(0);});
             stats.addView(item,weight());
         }
         panel.addView(stats); list.addView(panel);
+        FocusSession active=store.focus();
+        if(active!=null){
+            gap(list,10);
+            list.addView(button("查看专注计时  ·  目标 "+active.minutes+" 分钟",AQUA,TEAL,v->new FocusPage(this,this::render)));
+        }
         if(!Reminders.enabled(this)){
             for(Task t:all)if(t.lead>0 && !t.done && t.status(now)!=0){
                 gap(list,10);
@@ -280,7 +303,7 @@ public final class MainActivity extends Activity {
         String[] kinds={"全部","作业","日常"};
         for(int i=0;i<kinds.length;i++){
             int index=i,color=i==0?(dark?INK:NAVY):i==1?BLUE:TEAL;
-            TextView tab=button(kinds[i]+" "+totals[i],PAPER,color,v->{category=index;render();});
+            TextView tab=button(kinds[i]+" "+totals[i],PAPER,color,v->{category=index;showPage(0);});
             markTab(tab,category==i,color);
             if(i>0)gap(tabs,8);
             tabs.addView(tab,weight());
@@ -288,11 +311,11 @@ public final class MainActivity extends Activity {
         list.addView(tabs);
         LinearLayout heading=box(true);
         heading.addView(text(filter<0 ? "待办清单" : STATUS[filter],17,INK,true),weight());
-        if(filter>=0) heading.addView(button("清除状态筛选",BG,BLUE,v->{filter=-1;render();}));
+        if(filter>=0) heading.addView(button("清除状态筛选",BG,BLUE,v->{filter=-1;showPage(0);}));
         else heading.addView(button(byPriority?"按优先级 ⇅":"按截止时间 ⇅",BG,BLUE,v->{
             byPriority=!byPriority;
             getPreferences(0).edit().putBoolean("prioritySort",byPriority).apply();
-            render();
+            showPage(0);
         }));
         heading.setMinimumHeight(dp(50)); list.addView(heading);
         if(all.isEmpty()){
@@ -310,7 +333,10 @@ public final class MainActivity extends Activity {
             }));
             list.addView(empty);
         }
-        for(Task t:all){
+        PageSlice<Task> slice=new PageSlice<>(all,pageIndex);
+        pageIndex=slice.index;
+        pager(list,slice,this::showPage);
+        for(Task t:slice.items){
             int s=t.status(now);
 
             LinearLayout card=box(true);
@@ -345,6 +371,7 @@ public final class MainActivity extends Activity {
             if(t.done) title.setPaintFlags(title.getPaintFlags()|Paint.STRIKE_THRU_TEXT_FLAG);
             info.addView(title); gap(info,6);
             info.addView(text(t.due.isEmpty()?"不限时间":t.due.replace('T',' ')+" 截止",13,GREY,false));
+            if(t.estimate>0)info.addView(text("已学习 "+t.studied+" / "+t.estimate+" 分钟",13,TEAL,true));
             if(t.repeat.unit!=0)info.addView(text("↻ "+t.repeat.label(),13,accent,true));
             String remaining=Dashboard.countdown(t,now);
             if(!remaining.isEmpty())info.addView(text(remaining,14,TONE[s],true));
@@ -358,6 +385,7 @@ public final class MainActivity extends Activity {
             swipeToToggle(card,check);
             list.addView(card);gap(list,10);
         }
+        pager(list,slice,this::showPage);
     }
 
     private void swipeToToggle(View card,CheckBox check){
@@ -445,7 +473,7 @@ public final class MainActivity extends Activity {
         if(category!=0)category=task.daily?2:1;
         if(task.priority<2)important=false;
         if(search.length()>0)search.setText("");
-        filter=-1;changed(task.id);scroll.scrollTo(0,0);
+        filter=-1;pageIndex=0;changed(task.id);scroll.scrollTo(0,0);
         if(saved!=null)saved.run();
         if(!task.done && task.status(LocalDateTime.now())!=0 && task.lead>0 && !Reminders.enabled(this)){
             if(!getPreferences(0).getBoolean("asked",false))enableAlerts();

@@ -298,6 +298,7 @@ public class RadarTest {
         phaseThree();
         CycleStatsTest.run();
         PhaseFiveTest.run();
+        PhaseSixTest.run();
         System.out.println(passed+" Android checks passed");
     }
 }

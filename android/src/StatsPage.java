@@ -56,12 +56,27 @@ final class StatsPage {
         summary.addView(row);a.gap(summary,12);
         summary.addView(a.text(s.weekDated==0?"本周还没有完成有期限的任务":"本周有期限的完成项中，"+s.onTime+" / "+s.weekDated+" 项按时完成",13,0xffd5e2fe,false));
         body.addView(summary);
+        if(category!=2){
+            FocusStats f=new FocusStats(a.store.getReadableDatabase(),s.today);
+            LinearLayout card=chart("近 7 天专注",f.recent,s.today.minusDays(6),a.TEAL," 分钟");
+            a.gap(card,12);
+            card.addView(a.text("今天 "+f.recent[6]+" 分钟  ·  本周 "+f.week+" 分钟  ·  近 7 天 "+f.sessions+" 次",14,a.INK,true));
+            for(Map.Entry<String,Integer> e:f.courses.entrySet()){
+                a.gap(card,6);
+                LinearLayout line=a.box(true);
+                line.addView(a.text(e.getKey(),14,a.GREY,false),a.weight());
+                line.addView(a.text(e.getValue()+" 分钟",14,a.TEAL,true));
+                card.addView(line);
+            }
+            a.gap(card,8);
+            card.addView(a.text("从「计划」开始专注。只统计本机确认记录的整分钟，按保存日汇总，不含手动填写的进度。",13,a.GREY,false));
+        }
         if(s.total==0){
             a.gap(body,16);body.addView(a.text("暂无记录，添加待办后可在这里查看进度。",15,a.GREY,false));
             return;
         }
-        chart("最近 7 天完成",s.recent,s.today.minusDays(6),a.TEAL);
-        chart("未来 7 天截止",s.upcoming,s.today,a.BLUE);
+        chart("最近 7 天完成",s.recent,s.today.minusDays(6),a.TEAL," 项");
+        chart("未来 7 天截止",s.upcoming,s.today,a.BLUE," 项");
         if(s.assignments>0){
             LinearLayout card=section("课程占比","共 "+s.assignments+" 项作业");
             List<String> names=new ArrayList<>(s.courses.keySet());
@@ -97,10 +112,10 @@ final class StatsPage {
         a.gap(body,12);body.addView(card);
         return card;
     }
-    private void chart(String title,int[] counts,LocalDate first,int color){
+    private LinearLayout chart(String title,int[] counts,LocalDate first,int color,String unit){
         int max=1,total=0;
         for(int n:counts){max=Math.max(max,n);total+=n;}
-        LinearLayout card=section(title,total+" 项"),row=a.box(true);
+        LinearLayout card=section(title,total+unit),row=a.box(true);
         row.setGravity(Gravity.BOTTOM);a.gap(card,8);
         for(int i=0;i<7;i++){
             LocalDate day=first.plusDays(i);
@@ -116,5 +131,6 @@ final class StatsPage {
             row.addView(col,a.weight());
         }
         card.addView(row);
+        return card;
     }
 }

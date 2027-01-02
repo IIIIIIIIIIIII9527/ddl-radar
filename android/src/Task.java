@@ -10,6 +10,7 @@ final class Task {
             .withResolverStyle(ResolverStyle.STRICT);
     final String course, title, due;
     final long id;
+    final LocalDateTime deadline;
     final boolean done;
     final String details;
     final Recurrence repeat;
@@ -76,10 +77,9 @@ final class Task {
         this.done = done;
         if (this.course.length() > 40 || title.length() > 100 || (this.course+this.title).matches("(?s).*\\p{Cntrl}.*"))
             throw new IllegalArgumentException("请检查课程、标题长度和换行");
-        if (!this.due.isEmpty()) {
-            LocalDateTime date = LocalDateTime.parse(this.due, FORMAT);
-            if (this.due.length()!=16 || date.getYear()<1) throw new IllegalArgumentException("日期无效");
-        }
+        deadline=this.due.isEmpty()?null:LocalDateTime.parse(this.due,FORMAT);
+        if(deadline!=null && (this.due.length()!=16 || deadline.getYear()<1))
+            throw new IllegalArgumentException("日期无效");
     }
 
     boolean complete() {
@@ -102,7 +102,7 @@ final class Task {
 
     Task successor(LocalDateTime now){
         if(done || repeat.unit==0)return null;
-        String next=repeat.next(LocalDateTime.parse(due,FORMAT),now).format(FORMAT);
+        String next=repeat.next(deadline,now).format(FORMAT);
         String stamp=now.format(FORMAT);
         return new Task(0,course,title,next,false,details,new Schedule(schedule.selected,0),
             daily,priority,repeat,stamp,stamp,"",estimate,0);
@@ -115,7 +115,7 @@ final class Task {
     }
 
     long endMillis(java.time.ZoneId zone){
-        return LocalDateTime.parse(due,FORMAT).atZone(zone).toInstant().toEpochMilli();
+        return deadline.atZone(zone).toInstant().toEpochMilli();
     }
 
     long trigger(long now,java.time.ZoneId zone,int from,int until){
@@ -126,7 +126,7 @@ final class Task {
     int status(LocalDateTime now) {
         if (done) return 3;
         if (due.isEmpty()) return 2;
-        LocalDateTime end = LocalDateTime.parse(due, FORMAT);
+        LocalDateTime end = deadline;
         if (!end.isAfter(now)) return 0;
         return end.isAfter(now.plusHours(24)) ? 2 : 1;
     }

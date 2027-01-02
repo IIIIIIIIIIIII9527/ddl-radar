@@ -42,7 +42,7 @@ public final class Reminders extends BroadcastReceiver {
         ZoneId zone=ZoneId.systemDefault();
         SharedPreferences prefs=preferences(c);
         int from=prefs.getInt("from",0),until=prefs.getInt("until",0);
-        for(Task t:store.all()){
+        for(Task t:Store.pendingReminders(store.getReadableDatabase())){
             long trigger=t.trigger(now,zone,from,until);
             if(trigger==now){
                 try {

@@ -16,7 +16,7 @@ final class FilesPage {
         Dialog dlg=a.sheet(body,"备份与恢复");
         a.gap(body,18);
         body.addView(a.text("任务备份",18,a.INK,true));a.gap(body,8);
-        body.addView(a.text("JSON 包含全部任务、备注、完成状态、优先级和提醒记录。文件为明文，不包含密钥、原始截图或应用设置，请保存在可信位置。",14,a.GREY,false));
+        body.addView(a.text("JSON 包含全部任务、备注、完成状态、优先级、学习进度和提醒记录。本机专注计时与每日统计不随备份迁移。文件为明文，不包含密钥、原始截图或应用设置，请保存在可信位置。",14,a.GREY,false));
         a.gap(body,14);
         body.addView(a.button("保存 JSON 备份",a.BLUE,a.PAPER,v->pick(a,Transfer.JSON)));
         a.gap(body,10);

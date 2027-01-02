@@ -7,7 +7,7 @@ import android.database.sqlite.*;
 import java.util.*;
 
 final class Store extends SQLiteOpenHelper {
-    private static final int VERSION=7;
+    private static final int VERSION=8;
     Store(Context c) { super(c, "radar.db", null, VERSION); }
     public void onCreate(SQLiteDatabase db) {
         db.execSQL("CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, course TEXT NOT NULL,"+
@@ -25,6 +25,7 @@ final class Store extends SQLiteOpenHelper {
         if(from<5 && to>=5)migrateStages(db);
         if(from<6 && to>=6)migrateHistory(db);
         if(from<7 && to>=7)migrateStudy(db);
+        if(from<8 && to>=8)FocusSession.migrate(db);
     }
     static void migrateStudy(SQLiteDatabase db){
         db.execSQL("ALTER TABLE tasks ADD COLUMN estimate INTEGER NOT NULL DEFAULT 0");
@@ -45,6 +46,9 @@ final class Store extends SQLiteOpenHelper {
     void markSent(long id,int stages) {
         getWritableDatabase().execSQL("UPDATE tasks SET sent=sent | ? WHERE id=?",new Object[]{stages,id});
     }
+    static List<Task> pendingReminders(SQLiteDatabase db){
+        return query(db,"done=0 AND due<>'' AND lead<>sent",null);
+    }
     List<Task> all(){return query(getReadableDatabase(),null,null);}
     static List<Task> query(SQLiteDatabase db,String where,String[] args){
         List<Task> tasks = new ArrayList<>();
@@ -57,7 +61,16 @@ final class Store extends SQLiteOpenHelper {
         }
         return tasks;
     }
-    void save(Task t) {save(getWritableDatabase(),t);}
+    FocusSession focus(){return FocusSession.load(getReadableDatabase());}
+    private void requireIdle(long id){
+        FocusSession session=focus();
+        if(session!=null && session.taskId==id)
+            throw new IllegalArgumentException("请先保存或放弃这项作业的专注计时");
+    }
+    void save(Task t) {
+        if(t.id!=0)requireIdle(t.id);
+        save(getWritableDatabase(),t);
+    }
     private static void save(SQLiteDatabase db,Task t) {
         if (!t.complete()) throw new IllegalArgumentException(t.daily?"请填写日常任务名称":"请补全课程、作业和截止时间");
         // Daily tasks always have an empty course, so the old unique key still separates categories.
@@ -86,6 +99,7 @@ final class Store extends SQLiteOpenHelper {
     }
 
     Task toggle(long id){
+        requireIdle(id);
         return toggle(getWritableDatabase(),id,java.time.LocalDateTime.now());
     }
     // Finishing an occurrence and transferring its rule must commit together.
